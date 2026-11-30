@@ -1,4 +1,3 @@
-// The NURBSCurveViewer target enables this entry point.
 #ifdef NURBS_CURVE_VIEWER
 
 #include <cmath>

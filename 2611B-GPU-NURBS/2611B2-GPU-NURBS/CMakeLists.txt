@@ -18,50 +18,24 @@ if(NOT DEFINED CUDAToolkit_ROOT AND "$ENV{CUDAToolkit_ROOT}" STREQUAL "")
 endif()
 find_package(CUDAToolkit REQUIRED)
 
+find_package(Qt6 6.2 REQUIRED COMPONENTS Quick)
+find_package(Vulkan REQUIRED)
 add_executable(NURBS
     main.cu
+    CurveViewer.cpp
+    CurveSamples.cu
     Evaluate.cu
     ExtraMath.cu
     Matrix.cu
     Operator.cu
-    kernel.cu
-    test.cu
 )
-
-target_compile_definitions(NURBS PRIVATE FIX1)
+qt_add_resources(NURBS viewer_qml PREFIX "/" FILES CurveViewer.qml)
+target_compile_definitions(NURBS PRIVATE NURBS_CURVE_VIEWER)
 target_compile_options(NURBS PRIVATE
-    $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas=-dlcm=ca>
-    $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-g>
     $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
-    $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-O0>
 )
-target_link_libraries(NURBS PRIVATE CUDA::cublas CUDA::cusparse)
-get_target_property(CUDA_CUBLAS_PATH CUDA::cublas IMPORTED_LOCATION)
-get_filename_component(CUDA_LIBRARY_DIR "${CUDA_CUBLAS_PATH}" DIRECTORY)
-target_link_options(NURBS PRIVATE "$<DEVICE_LINK:-L${CUDA_LIBRARY_DIR}>")
-set_target_properties(NURBS PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
-
-option(BUILD_CURVE_VIEWER "Build the Qt Quick NURBS curve viewer" OFF)
-if(BUILD_CURVE_VIEWER)
-    find_package(Qt6 6.2 REQUIRED COMPONENTS Quick)
-    find_package(Vulkan REQUIRED)
-    add_executable(NURBSCurveViewer
-        main.cu
-        CurveViewer.cpp
-        CurveSamples.cu
-        Evaluate.cu
-        ExtraMath.cu
-        Matrix.cu
-        Operator.cu
-    )
-    qt_add_resources(NURBSCurveViewer viewer_qml PREFIX "/" FILES CurveViewer.qml)
-    target_compile_definitions(NURBSCurveViewer PRIVATE NURBS_CURVE_VIEWER)
-    target_compile_options(NURBSCurveViewer PRIVATE
-        $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
-    )
-    target_link_libraries(NURBSCurveViewer PRIVATE Qt6::Quick Vulkan::Vulkan)
-    set_target_properties(NURBSCurveViewer PROPERTIES
-        AUTOMOC ON
-        CUDA_SEPARABLE_COMPILATION ON
-    )
-endif()
+target_link_libraries(NURBS PRIVATE Qt6::Quick Vulkan::Vulkan)
+set_target_properties(NURBS PROPERTIES
+    AUTOMOC ON
+    CUDA_SEPARABLE_COMPILATION ON
+)
