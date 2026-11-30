@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build NURBS Surface Tests",
+      "type": "shell",
+      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_CURVE_VIEWER=OFF && cmake --build build --target NURBS",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "Build Qt Vulkan Curve Viewer",
+      "type": "shell",
+      "command": "cmake -S . -B build/curve-viewer -DCMAKE_BUILD_TYPE=Debug -DBUILD_CURVE_VIEWER=ON && cmake --build build/curve-viewer --target NURBSCurveViewer",
+      "problemMatcher": ["$gcc"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    }
+  ]
+}

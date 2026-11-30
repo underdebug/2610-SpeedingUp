@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "NURBS Curve Viewer (Qt + Vulkan)",
+      "type": "cuda-gdb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/curve-viewer/NURBSCurveViewer",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": true,
+      "miDebuggerPath": "/usr/local/cuda/bin/cuda-gdb",
+      "preLaunchTask": "Build Qt Vulkan Curve Viewer",
+        "internalConsoleOptions": "openOnSessionStart"
+    },
+    {
+      "name": "CUDA-GDB (Surface Tests)",
+      "type": "cuda-gdb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/NURBS",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "miDebuggerPath": "/usr/local/cuda/bin/cuda-gdb",
+      "internalConsoleOptions": "openOnSessionStart"
+    }
+  ]
+}
