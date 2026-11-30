@@ -1,5 +1,4 @@
 
-git clone --recursive https://github.com/baldurk/renderdoc.git
 cd renderdoc
 
 mkdir build && cd build

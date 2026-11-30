@@ -1,4 +1,3 @@
-git clone https://github.com/isl-org/Open3D.git
 cd Open3D
 
 # 2. Install dependencies

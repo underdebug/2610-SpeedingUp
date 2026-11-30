@@ -15,9 +15,12 @@ MSG="${1:-update $(date '+%F %H:%M')}"
 # Initialize repository if needed
 if [ ! -d .git ]; then
     git init
-    git config user.name "$GH_USER"
-    git config user.email "mingjie2026@gmail.com"
 fi
+
+# Configure Git author identity
+git config --local user.name "$GH_USER"
+git config --local user.email "mingjie2026@gmail.com"
+
 
 # Select branch
 git symbolic-ref HEAD "refs/heads/$BRANCH"
