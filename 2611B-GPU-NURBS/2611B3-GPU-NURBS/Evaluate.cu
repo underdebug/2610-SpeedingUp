@@ -1,6 +1,6 @@
 #include "Evaluate.cuh"
 
-__global__ void GetMatrixN(double *MatrixN, int degree_u, int degree_v, int cp_u, int cp_v,
+__global__ void GetMatrixN(double *MatrixN, int degree_u, int degree_v, int cp_u, int cp_v, // __global__GetMatrixN
 	double* knots_u, double *knots_v, double3* control_points, double* weights) {
 	//get Nu and Nv
 	int i = blockIdx.x, j = threadIdx.x;
