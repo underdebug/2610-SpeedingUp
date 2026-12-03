@@ -753,10 +753,15 @@ async function cmdMem() {
     }
 }
 
-function isPythonFile(filename) { return /\.py$/i.test(filename); }
-function isCppFile(filename) { return /\.(c|cc|cpp|h|hpp)$/i.test(filename); }
-function isShaderFile(filename) { return /\.(vert|frag|comp|glsl)$/i.test(filename); }
-function isKernelFile(filename) { return /\.(cu|cuh)$/i.test(filename); }
+// function isPythonFile(filename) { return /\.py$/i.test(filename); }
+// function isCppFile(filename) { return /\.(c|cc|cpp|h|hpp)$/i.test(filename); }
+// function isShaderFile(filename) { return /\.(vert|frag|comp|glsl)$/i.test(filename); }
+// function isKernelFile(filename) { return /\.(cu|cuh)$/i.test(filename); }
+
+function isPythonFile(filename) { return typeof filename === 'string' && fs.existsSync(filename) && /\.py$/i.test(filename); }
+function isCppFile(filename) { return typeof filename === 'string' && fs.existsSync(filename) && /\.(c|cc|cpp|h|hpp)$/i.test(filename); }
+function isShaderFile(filename) { return typeof filename === 'string' && fs.existsSync(filename) && /\.(vert|frag|comp|glsl)$/i.test(filename); }
+function isKernelFile(filename) { return typeof filename === 'string' && fs.existsSync(filename) && /\.(cu|cuh)$/i.test(filename); }
 
 async function createCppTest(sourcefile, testfile) {
     const includePath = path.relative(path.dirname(testfile), sourcefile).replace(/\\/g, '/');
@@ -890,23 +895,23 @@ async function debugCppDbg(source) {
     return started;
 }
 
-async function cmdCppDbg() {
-    const editor = vscode.window.activeTextEditor;
-    if (!editor) {
-        log('vscode.window.activeTextEditor; !editor return');
-        return;
-    }
+// async function cmdCppDbg() {
+//     const editor = vscode.window.activeTextEditor;
+//     if (!editor) {
+//         log('vscode.window.activeTextEditor; !editor return');
+//         return;
+//     }
 
-    const filename = editor.document.uri.fsPath;
-    LOG && log('filename', filename);
+//     const filename = editor.document.uri.fsPath;
+//     LOG && log('filename', filename);
 
-    if (await isPythonFile(filename)) { // python file
-        LOG && log('debugPython', 'isPythonFile:true', filename)
-        await debugPython(editor);
-    } else {
-        await debugCppDbg(filename);
-    }
-}
+//     if (await isPythonFile(filename)) { // python file
+//         LOG && log('debugPython', 'isPythonFile:true', filename)
+//         await debugPython(editor);
+//     } else {
+//         await debugCppDbg(filename);
+//     }
+// }
 
 async function debugCudaGdb(source) {
     LOG && log('start debugCudaGdb', source);
@@ -981,7 +986,25 @@ async function debugCudaGdb(source) {
     return started;
 }
 
-async function cmdCudaGdb() {
+// async function cmdCudaGdb() {
+//     const editor = vscode.window.activeTextEditor;
+//     if (!editor) {
+//         log('vscode.window.activeTextEditor; !editor return');
+//         return;
+//     }
+
+//     const filename = editor.document.uri.fsPath;
+//     LOG && log('filename', filename);
+
+//     if (await isPythonFile(filename)) { // python file
+//         LOG && log('debugPython', 'isPythonFile:true', filename)
+//         await debugPython(editor);
+//     } else {
+//         await debugCudaGdb(filename);
+//     }
+// }
+
+async function cmdDebug() {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
         log('vscode.window.activeTextEditor; !editor return');
@@ -991,11 +1014,16 @@ async function cmdCudaGdb() {
     const filename = editor.document.uri.fsPath;
     LOG && log('filename', filename);
 
+    const filename_Old = filename.replace(/_\.(?:cc|cu)$/i, '');
+
     if (await isPythonFile(filename)) { // python file
         LOG && log('debugPython', 'isPythonFile:true', filename)
         await debugPython(editor);
-    } else {
+    } else if (await isKernelFile(filename) || await isKernelFile(filename_Old)) { // cuda file
         await debugCudaGdb(filename);
+    }
+    else { // cpp file
+        await debugCppDbg(filename);
     }
 }
 
@@ -1124,29 +1152,29 @@ async function activate(context) {
         }
     });
 
-    const cudaGdbCmd = vscode.commands.registerCommand('cuda-gdb', async () => { // F4
-        try {
-            const editor = vscode.window.activeTextEditor;
-            if (editor && !editor.document.isClosed && !await editor.document.save()) return;
-            await cmdCudaGdb();
-        } catch (error) {
-            const detail = [error.stdout, error.stderr].filter(Boolean).join('\n').trim()
-                || error.message || String(error);
-            if (!cudaGdbCmd.outputChannel) {
-                cudaGdbCmd.outputChannel = vscode.window.createOutputChannel('CUDA Build');
-            }
-            cudaGdbCmd.outputChannel.appendLine('CUDA build or debug error:\n' + detail);
-            cudaGdbCmd.outputChannel.show(true);
-        }
-    });
+    // const cudaGdbCmd = vscode.commands.registerCommand('cuda-gdb', async () => { // F4
+    //     try {
+    //         const editor = vscode.window.activeTextEditor;
+    //         if (editor && !editor.document.isClosed && !await editor.document.save()) return;
+    //         await cmdCudaGdb();
+    //     } catch (error) {
+    //         const detail = [error.stdout, error.stderr].filter(Boolean).join('\n').trim()
+    //             || error.message || String(error);
+    //         if (!cudaGdbCmd.outputChannel) {
+    //             cudaGdbCmd.outputChannel = vscode.window.createOutputChannel('CUDA Build');
+    //         }
+    //         cudaGdbCmd.outputChannel.appendLine('CUDA build or debug error:\n' + detail);
+    //         cudaGdbCmd.outputChannel.show(true);
+    //     }
+    // });
 
-    const cppDbgCmd = vscode.commands.registerCommand('cppdbg', async () => { // F6
+    const debugCmd = vscode.commands.registerCommand('debug', async () => { // F6
         try {
             const editor = vscode.window.activeTextEditor;
             if (editor && !editor.document.isClosed && !await editor.document.save()) return;
-            await cmdCppDbg();
+            await cmdDebug();
         } catch (error) {
-            log('Error activate::cmdCppDbg', error.message || error);
+            log('Error activate::debugCmd', error.message || error);
             const detail = error.stderr ? String(error.stderr).trim() : (error.message || String(error));
             vscode.window.showErrorMessage(`mem: ${detail}`);
         }
@@ -1199,7 +1227,7 @@ async function activate(context) {
         }
     });
 
-    context.subscriptions.push(memCmd, cudaGdbCmd, cppDbgCmd, stopCmd, toggleBreakpointCmd, stepOverCmd, installCmd);
+    context.subscriptions.push(memCmd, debugCmd, stopCmd, toggleBreakpointCmd, stepOverCmd, installCmd);
 }
 
 function deactivate() {}

@@ -91,17 +91,21 @@ function findSource(header, sourceDir) {
 // Recursively collect source files referenced by local headers.
 function collectSources(source) {
     const sources = new Set();
+    const includedSources = new Set();
     const visited = new Set();
+    const sourceExtension = /\.(cu|cpp|cc|cxx)$/i;
 
     function visit(file) {
         file = path.resolve(file);
         if (visited.has(file)) return;
         visited.add(file);
 
-        if (/\.(cu|cpp|cc|cxx)$/i.test(file)) sources.add(file);
+        if (sourceExtension.test(file)) sources.add(file);
         for (const header of discoverHeaders(file)) {
             const local = path.resolve(path.dirname(file), header);
             if (!fs.existsSync(local) || !fs.statSync(local).isFile()) continue;
+            // A quoted source include is already compiled as part of its includer.
+            if (sourceExtension.test(local)) includedSources.add(local);
             visit(local);
             const cpp = findSource(header, path.dirname(file));
             if (cpp) visit(cpp);
@@ -109,6 +113,7 @@ function collectSources(source) {
     }
 
     visit(source);
+    for (const includedSource of includedSources) sources.delete(includedSource);
     return sources;
 }
 

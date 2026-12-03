@@ -18,12 +18,8 @@
         "title": "mem"
       },
       {
-        "command": "cuda-gdb",
-        "title": "cuda-gdb"
-      },
-      {
-        "command": "cppdbg",
-        "title": "cppdbg"
+        "command": "debug",
+        "title": "debug"
       },
       {
         "command": "stop",
@@ -71,13 +67,8 @@
         "command": "workbench.action.navigateForward"
       },
       {
-        "key": "f4",
-        "command": "cuda-gdb",
-        "when": "(filesExplorerFocus || editorTextFocus) && !inDebugMode"
-      },
-      {
         "key": "f6",
-        "command": "cppdbg",
+        "command": "debug",
         "when": "(filesExplorerFocus || editorTextFocus) && !inDebugMode"
       },
       {
