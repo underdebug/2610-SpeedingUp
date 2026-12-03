@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "NURBS (Qt + Vulkan)",
+      "type": "cuda-gdb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/NURBS",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": true,
+      "miDebuggerPath": "/usr/local/cuda/bin/cuda-gdb",
+      "preLaunchTask": "Build NURBS",
+      "internalConsoleOptions": "openOnSessionStart"
+    }
+  ]
+}

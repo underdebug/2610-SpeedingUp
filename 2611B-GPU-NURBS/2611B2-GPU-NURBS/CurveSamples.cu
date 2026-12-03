@@ -133,6 +133,9 @@ void InitializeUKnots(Spline& spline, bool periodic) {
             spline.knots_u[i] = i - kDegree;
         }
     } else {
+
+		// MINGJIE: Line strip Knots Setting 
+
         for (int i = kDegree + 1; i < kControlCount; ++i) {
             spline.knots_u[i] =
                 static_cast<double>(i - kDegree) / (kControlCount - kDegree);
@@ -250,6 +253,7 @@ std::vector<SurfacePoint> EvaluateOnCuda(const Spline& spline) {
                          cudaMemcpyHostToDevice),
               "Upload spline");
 
+	// MINGJIE: call GetMatrixN
     GetMatrixN<<<spline.u_controls + kDegree,
                  spline.v_controls + spline.v_degree>>>(
         device->matrix, kDegree, spline.v_degree, spline.u_controls,
@@ -368,6 +372,9 @@ InterpolatedCurve InterpolateCurve(const CurveValuePoints& values,
 
     const bool use_cuda = HasCudaDevice();
     const auto points = EvaluateSpline(spline, use_cuda);
+
+	// -exec source CurveSamples.cu_.py points
+
     std::vector<CurvePoint> samples;
     samples.reserve(points.size());
     for (const auto& point : points) {
