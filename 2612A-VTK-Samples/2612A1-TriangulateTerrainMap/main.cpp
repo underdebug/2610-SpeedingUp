@@ -83,3 +83,5 @@ int main(int, char*[])
 
   return EXIT_SUCCESS;
 }
+
+// https://examples.vtk.org/site/Cxx/Filtering/ConstrainedDelaunay2D/?utm_source=chatgpt.com
