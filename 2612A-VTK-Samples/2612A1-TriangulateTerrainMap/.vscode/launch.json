@@ -8,6 +8,7 @@
       "program": "${workspaceFolder}/build/TriangulateTerrainMap",
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
+        "internalConsoleOptions": "openOnSessionStart",
     }
   ]
 }
