@@ -4,6 +4,76 @@ def parse(name):
     if name == 'controls':
         return controls(Agg='QtAgg')
 
+    if name == 'spline.parameters_u':
+        return parameters_u(Agg='QtAgg')
+
+    if name == 'spline.parameters_v':
+        return parameters_v(Agg='QtAgg')
+
+
+def parameters_u(Agg='Agg'):
+    """Plot the active spline U parameters by sample index."""
+    from pathlib import Path
+
+    name = 'spline.parameters_u'
+    size = mem('spline.u_samples')
+    values = mem(name)
+    if size is None or values is None or not 0 < size <= len(values):
+        raise ValueError(f'Stop after {name} has been populated.')
+
+    import matplotlib
+
+    matplotlib.use(Agg)
+    from matplotlib import pyplot as plt
+
+    fig, ax = plt.subplots(num='NURBS U parameters', clear=True)
+    ax.plot(range(size), values[:size], marker='.', markersize=4)
+    ax.set_xlabel('Sample index')
+    ax.set_ylabel('U parameter')
+    ax.grid(True)
+
+    figure_dir = Path(__file__).resolve().parent / 'mem' / 'figure'
+    figure_dir.mkdir(parents=True, exist_ok=True)
+    image_path = figure_dir / 'parameters_u.png'
+    fig.savefig(image_path, dpi=150, bbox_inches='tight')
+    print(f'Saved {image_path}')
+
+    if Agg.lower() != 'agg':
+        plt.show()
+    return fig
+
+
+def parameters_v(Agg='Agg'):
+    """Plot the active spline V parameters by sample index."""
+    from pathlib import Path
+
+    name = 'spline.parameters_v'
+    size = mem('spline.v_samples')
+    values = mem(name)
+    if size is None or values is None or not 0 < size <= len(values):
+        raise ValueError(f'Stop after {name} has been populated.')
+
+    import matplotlib
+
+    matplotlib.use(Agg)
+    from matplotlib import pyplot as plt
+
+    fig, ax = plt.subplots(num='NURBS V parameters', clear=True)
+    ax.plot(range(size), values[:size], marker='.', markersize=4)
+    ax.set_xlabel('Sample index')
+    ax.set_ylabel('V parameter')
+    ax.grid(True)
+
+    figure_dir = Path(__file__).resolve().parent / 'mem' / 'figure'
+    figure_dir.mkdir(parents=True, exist_ok=True)
+    image_path = figure_dir / 'parameters_v.png'
+    fig.savefig(image_path, dpi=150, bbox_inches='tight')
+    print(f'Saved {image_path}')
+
+    if Agg.lower() != 'agg':
+        plt.show()
+    return fig
+
 
 def points(Agg='QtAgg'):
     """Plot the sampled curve from the paused InterpolateCurve frame."""

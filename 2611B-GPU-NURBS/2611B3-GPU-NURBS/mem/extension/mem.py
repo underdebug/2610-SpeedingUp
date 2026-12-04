@@ -1091,16 +1091,27 @@ def aware(console = 0):
         with np.printoptions(formatter={'int_kind': lambda value: str(value)}):
             print(id, '/', block, kernel, '/', BLOCK, KERNEL, '<-- kernel')
 
-def mem(Name, Type=None, Size=None, Step=1):
+def lookup_symbol(Name):
+    """Return the GDB type of a symbol or member chain, or None on failure."""
+    expression = Name.strip()
     try:
+        if re.fullmatch(r'[\w:]+(?:\s*(?:\.|->)\s*\w+)+', expression):
+            return gdb.parse_and_eval(expression).type
+
         frame = gdb.selected_frame()
-        sym, _ = gdb.lookup_symbol(Name, frame.block())
-        if sym == None:
-            if LOG: PRINT('sym', sym)
-            aware(1)
+        sym, _ = gdb.lookup_symbol(expression, frame.block())
+        if sym is not None:
+            aware()
+            return sym.type
+        if LOG:
+            PRINT('Name', Name, 'sym', sym)
+            
     except (gdb.error, RuntimeError) as error:
         PRINT(f'{type(error).__name__}: {error}')
-        aware(1)
+    return None
+
+def mem(Name, Type=None, Size=None, Step=1):
+    lookup_symbol(Name)
 
     if LOG:
         data = mem_(Name, Type, Size, Step)

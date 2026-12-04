@@ -738,6 +738,71 @@ async function cmdMem() {
                 if (!/[\r\n]/.test(commandText) && await runExec(commandText)) return;
             }
 
+            await memCppCpp(session);
+
+        } else { // C++ program, Python file
+            LOG && log('memCppPython(session) C++ program, Python file')
+            await initialMem(session);
+            await printStack(session);
+            await memCppPython(session);
+        }
+
+    } else { // Python program
+        if (isPythonFile) { // Python program, Python file
+            LOG && log('memPythonPython(session) Python program, Python file')
+            await printStack(session)
+            await memPythonPython(session);
+        }
+    }
+}
+
+async function cmdMemEx() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+        log('vscode.window.activeTextEditor; !editor return');
+        return;
+    }
+
+    if (!await editor.document.save()) return;
+
+    let isPythonFile = true;
+    {
+        const langId = editor.document.languageId;
+        const ext = path.extname(editor.document.uri.fsPath).toLowerCase();
+        isPythonFile = langId === 'python' || ext === '.py';
+    }
+    LOG && log('isPythonFile', isPythonFile);
+
+    const session = vscode.debug.activeDebugSession;
+    if (!session) {
+        if (isPythonFile) {
+            log('!session runPython(editor)');
+            await runPython(editor);
+        }
+        LOG && log('!session return');
+        return;
+    }
+
+    let isPythonProgram = false;
+    {
+        const session_type = (session.type || '').toLowerCase();
+        if (['debugpy', 'python', 'pythonexperimental'].includes(session_type)) {
+            isPythonProgram = true;
+        }
+    }
+    LOG && log('isPythonProgram', isPythonProgram);
+
+    if (!isPythonProgram) { // C++ program
+        if (!isPythonFile) { // C++ program, C++ file
+            LOG && log('memCppCpp(session) C++ program, C++ file')
+            await initialMem(session);
+            await printStack(session);
+
+            if (editor.selection.isEmpty) {
+                const commandText = editor.document.lineAt(editor.selection.active.line).text;
+                if (!/[\r\n]/.test(commandText) && await runExec(commandText)) return;
+            }
+
             if(!await parseCppCpp(session)){
                 await memCppCpp(session);
             }
@@ -1157,6 +1222,18 @@ async function activate(context) {
         }
     });
 
+    const memExCmd = vscode.commands.registerCommand('memEx', async () => { // Ctrl+F8
+        try {
+            const editor = vscode.window.activeTextEditor;
+            if (editor && !editor.document.isClosed && !await editor.document.save()) return;
+            await cmdMemEx();
+        } catch (error) {
+            console.error('mem: Error running cmdMemEx', error);
+            log('Error running cmdMemEx', error.message || error);
+            vscode.window.showErrorMessage(`mem: ${error.message || error}`);
+        }
+    });
+
     // const cudaGdbCmd = vscode.commands.registerCommand('cuda-gdb', async () => { // F4
     //     try {
     //         const editor = vscode.window.activeTextEditor;
@@ -1187,7 +1264,7 @@ async function activate(context) {
 
     // Keep the stop shortcuts bound even after the session has ended so that
     // repeated presses cannot resolve to another debug command.
-    const stopCmd = vscode.commands.registerCommand('stop', async () => {
+    const stopCmd = vscode.commands.registerCommand('stop', async () => { // stop
         const session = vscode.debug.activeDebugSession;
         if (!session) return;
         try {
@@ -1197,7 +1274,7 @@ async function activate(context) {
         }
     });
 
-    const toggleBreakpointCmd = vscode.commands.registerCommand('toggleBreakpoint', async () => { // F9
+    const toggleBreakpointCmd = vscode.commands.registerCommand('toggleBreakpoint', async () => { // Ctrl+F9
         const editor = vscode.window.activeTextEditor;
         if (editor && !editor.document.isClosed && !await editor.document.save()) return;
         try {
@@ -1208,7 +1285,7 @@ async function activate(context) {
         }
     });
 
-    const stepOverCmd = vscode.commands.registerCommand('stepOver', async () => { // F10
+    const stepOverCmd = vscode.commands.registerCommand('stepOver', async () => { // Ctrl+F10
         const editor = vscode.window.activeTextEditor;
         if (editor && !editor.document.isClosed && !await editor.document.save()) return;
 
@@ -1224,7 +1301,21 @@ async function activate(context) {
         }
     });
 
-    const installCmd = vscode.commands.registerCommand('install', async () => {
+    const awareCmd = vscode.commands.registerCommand('aware', async () => { // F12
+        const editor = vscode.window.activeTextEditor;
+        if (editor && !editor.document.isClosed && !await editor.document.save()) return;
+
+        try {
+            const session = vscode.debug.activeDebugSession;
+            if (session) {
+                await aware(session);
+            }
+        } catch (error) {
+            vscode.debug.activeDebugConsole.appendLine(`aware: ${error.message || error}`);
+        }
+    });
+
+    const installCmd = vscode.commands.registerCommand('install', async () => { // install
         try {
             await install();
         } catch (error) {
@@ -1232,7 +1323,7 @@ async function activate(context) {
         }
     });
 
-    context.subscriptions.push(memCmd, debugCmd, stopCmd, toggleBreakpointCmd, stepOverCmd, installCmd);
+    context.subscriptions.push(memCmd, debugCmd, stopCmd, toggleBreakpointCmd, stepOverCmd, awareCmd, installCmd);
 }
 
 function deactivate() {}

@@ -18,6 +18,10 @@
         "title": "mem"
       },
       {
+        "command": "memEx",
+        "title": "memEx"
+      },
+      {
         "command": "debug",
         "title": "debug"
       },
@@ -32,6 +36,10 @@
       {
         "command": "stepOver",
         "title": "stepOver"
+      },
+    {
+        "command": "aware",
+        "title": "aware"
       },
       {
         "command": "install",
@@ -67,11 +75,6 @@
         "command": "workbench.action.navigateForward"
       },
       {
-        "key": "f6",
-        "command": "debug",
-        "when": "(filesExplorerFocus || editorTextFocus) && !inDebugMode"
-      },
-      {
         "key": "shift+f5",
         "command": "stop"
       },
@@ -80,16 +83,31 @@
         "command": "stop"
       },
       {
+        "key": "f6",
+        "command": "debug",
+        "when": "(filesExplorerFocus || editorTextFocus) && !inDebugMode"
+      },
+      {
         "key": "f8",
         "command": "mem",
         "when": "editorTextFocus && (inDebugMode || editorLangId == python)"
       },
       {
-        "key": "f9",
+        "key": "f7",
+        "command": "memEx",
+        "when": "editorTextFocus && (inDebugMode || editorLangId == python)"
+      },
+    {
+        "key": "f12",
+        "command": "aware",
+        "when": "editorTextFocus && (inDebugMode || editorLangId == python)"
+      },
+      {
+        "key": "ctrl+f9",
         "command": "toggleBreakpoint"
       },
       {
-        "key": "f10",
+        "key": "ctrl+f10",
         "command": "stepOver",
         "when": "debugState == stopped"
       },
