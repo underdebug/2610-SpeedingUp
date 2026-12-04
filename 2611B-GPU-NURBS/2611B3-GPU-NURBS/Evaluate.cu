@@ -17,7 +17,7 @@ __global__ void GetMatrixN(double *MatrixN, int degree_u, int degree_v, int cp_u
 	for (int m = 0; m < degree_u + 1; m++) {
 		for (int n = 0; n < degree_u + 1; n++) {
 			Nu[m*(degree_u + 1) + n] = Nrc(knots_u, degree_u, m + 1, n + 1, i - (degree_u - 1), i - (degree_u - 1), degree_u);
-		} 
+		}
 	}
 
 	//transpose in place
@@ -28,7 +28,7 @@ __global__ void GetMatrixN(double *MatrixN, int degree_u, int degree_v, int cp_u
 		}
 	}
 
-	double* MiddleX = new double[(degree_u + 1)*(degree_v + 1)];
+	double* MiddleX = new double[(degree_u + 1)*(degree_v + 1)]; // XYZW
 	double* MiddleY = new double[(degree_u + 1)*(degree_v + 1)];
 	double* MiddleZ = new double[(degree_u + 1)*(degree_v + 1)];
 	double* MiddleW = new double[(degree_u + 1)*(degree_v + 1)];
@@ -43,7 +43,7 @@ __global__ void GetMatrixN(double *MatrixN, int degree_u, int degree_v, int cp_u
 		}
 	}
 
-	double* tempX = new double[(degree_u + 1)*(degree_v + 1)];
+	double* tempX = new double[(degree_u + 1)*(degree_v + 1)]; // XYZW
 	double* tempY = new double[(degree_u + 1)*(degree_v + 1)];
 	double* tempZ = new double[(degree_u + 1)*(degree_v + 1)];
 	double* tempW = new double[(degree_u + 1)*(degree_v + 1)];

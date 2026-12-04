@@ -1,6 +1,7 @@
 def parse(name):
     if name == 'points':
         return points(Agg='Agg')
+    
     if name == 'controls':
         return controls(Agg='QtAgg')
 

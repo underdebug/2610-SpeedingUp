@@ -15,24 +15,24 @@ def data():
     data = mem('data', '', 'kKnotCount')
     print('data', data)
 
-def parse(Name):
-    if(Name == 'Nrc'):
+def parse(name):
+    if(name == 'Nrc'):
         Nrc()
         return 0
         
-    elif Name == 'MiddleX':
+    elif name == 'MiddleX':
         degree_u = mem('degree_u')
         degree_v = mem('degree_v')
         MiddleX = mem('MiddleX', '', [degree_u + 1, degree_v + 1])
         print(MiddleX, 'MiddleX')
     
-    elif Name == 'MiddleY':
+    elif name == 'MiddleY':
         degree_u = mem('degree_u')
         degree_v = mem('degree_v')
         MiddleY = mem('MiddleY', '', [degree_u + 1, degree_v + 1])
         print(MiddleY, 'MiddleY')
 
-    elif Name == '__global__GetMatrixN':
+    elif name == '__global__GetMatrixN':
         degree_u = mem('degree_u')
         degree_v = mem('degree_v')
         cp_u = mem('cp_u')
@@ -57,3 +57,47 @@ def parse(Name):
         print('control_points =', control_points)
         print('weights =', weights)
         print(MatrixN, 'MatrixN')
+
+    elif name == 'XYZW':
+        from pathlib import Path
+
+        import numpy as np
+        import matplotlib
+
+        shape = (int(mem('degree_u')) + 1, int(mem('degree_v')) + 1)
+
+        MiddleX = mem('MiddleX', '', shape)
+        MiddleY = mem('MiddleY', '', shape)
+        MiddleZ = mem('MiddleZ', '', shape)
+        MiddleW = mem('MiddleW', '', shape)
+
+        coordinates = []
+        for array_name, values in (
+            ('MiddleX', MiddleX), ('MiddleY', MiddleY),
+            ('MiddleZ', MiddleZ), ('MiddleW', MiddleW),
+        ):
+            print(array_name, '=', shape)
+            if values is None:
+                raise ValueError(f'Could not read {array_name}. Stop after the arrays are populated and before they are freed.')
+            matrix = np.asarray(values).reshape(shape)
+            print(matrix)
+            if array_name != 'MiddleW':
+                coordinates.append(matrix)
+
+        matplotlib.use('QtAgg')
+        from matplotlib import pyplot as plt
+
+        x, y, z = coordinates
+        fig = plt.figure('Weighted NURBS control points', clear=True)
+        ax = fig.add_subplot(projection='3d')
+        ax.plot_wireframe(x, y, z, rstride=1, cstride=1)
+        ax.scatter(x, y, z)
+        ax.set(xlabel='MiddleX', ylabel='MiddleY', zlabel='MiddleZ')
+
+        figure_dir = Path(PATH) / 'figure'
+        figure_dir.mkdir(parents=True, exist_ok=True)
+        image_path = figure_dir / 'middle_xyz.png'
+        fig.savefig(image_path, dpi=150, bbox_inches='tight')
+        print(f'Saved {image_path}')
+        plt.show()
+        return fig

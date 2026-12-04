@@ -737,6 +737,7 @@ def kernel_memory(para, Type, Size, Step=1):
             total_data[i] = (para + total_offset).cast(total_type.pointer()).dereference()
 
         data = total_data.view(type_t)
+        data = data.reshape(Size)
         return data
 
     elif Size is not None and Step > 1 and len(Size) > 1:
@@ -1100,12 +1101,11 @@ def lookup_symbol(Name):
 
         frame = gdb.selected_frame()
         sym, _ = gdb.lookup_symbol(expression, frame.block())
-        if sym is not None:
+        if sym is None:
+            PRINT('Name', Name, 'sym', sym)
             aware()
             return sym.type
-        if LOG:
-            PRINT('Name', Name, 'sym', sym)
-            
+
     except (gdb.error, RuntimeError) as error:
         PRINT(f'{type(error).__name__}: {error}')
     return None
