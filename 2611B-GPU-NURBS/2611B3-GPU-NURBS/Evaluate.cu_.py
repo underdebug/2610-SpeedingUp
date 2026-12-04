@@ -1,11 +1,19 @@
 
-# TODO 2
-# -exec source Evaluate.cu_.py Nrc
+def Nrc():
+    knot = mem('knot', '', 20)
+    print('knot', knot)
 
-# -exec break Evaluate.cu:
+    print(', '.join(f'{name}({mem(name)})' for name in ('m', 'r', 'c', 'j', 'i', 'd')))
 
-# def regist(name)
-# if name = knots:
+def NvT():
+    knot = mem('NvT', '', 20)
+    print('knot', knot)
+
+    print(', '.join(f'{name}({mem(name)})' for name in ('m', 'r', 'c', 'j', 'i', 'd')))
+
+def data():
+    data = mem('data', '', 'kKnotCount')
+    print('data', data)
 
 def parse(Name):
     if(Name == 'Nrc'):
@@ -49,19 +57,3 @@ def parse(Name):
         print('control_points =', control_points)
         print('weights =', weights)
         print(MatrixN, 'MatrixN')
-
-def Nrc():
-    knot = mem('knot', '', 20)
-    print('knot', knot)
-
-    print(', '.join(f'{name}({mem(name)})' for name in ('m', 'r', 'c', 'j', 'i', 'd')))
-
-def NvT():
-    knot = mem('NvT', '', 20)
-    print('knot', knot)
-
-    print(', '.join(f'{name}({mem(name)})' for name in ('m', 'r', 'c', 'j', 'i', 'd')))
-
-def data():
-    data = mem('data', '', 'kKnotCount')
-    print('data', data)

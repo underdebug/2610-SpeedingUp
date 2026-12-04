@@ -1,3 +1,10 @@
+def parse(name):
+    if name == 'points':
+        return points(Agg='Agg')
+    if name == 'controls':
+        return controls(Agg='QtAgg')
+
+
 def points(Agg='QtAgg'):
     """Plot the sampled curve from the paused InterpolateCurve frame."""
     from pathlib import Path
@@ -32,3 +39,55 @@ def points(Agg='QtAgg'):
         plt.show()
     return fig
 
+def controls(Agg='Agg'):
+    """Plot controls from InterpolateCurve or SampleSurface."""
+    from pathlib import Path
+
+    control_points = mem('controls')
+    if control_points is None or len(control_points) == 0:
+        raise ValueError(
+            'Stop in InterpolateCurve after SolveControlPoints, or in SampleSurface.'
+        )
+
+    import matplotlib
+
+    matplotlib.use(Agg)
+    from matplotlib import pyplot as plt
+
+    if isinstance(control_points[0], dict):
+        fig, ax = plt.subplots(num='NURBS curve controls', clear=True)
+        polygon = list(control_points)
+        if mem('periodic'):
+            polygon.append(polygon[0])
+        ax.plot([point['x'] for point in polygon],
+                [point['y'] for point in polygon], 'o--')
+        for index, point in enumerate(control_points):
+            ax.annotate(str(index), (point['x'], point['y']),
+                        xytext=(4, 4), textcoords='offset points')
+        ax.set_aspect('equal', adjustable='datalim')
+        filename = 'curve_controls.png'
+    else:
+        fig = plt.figure(num='NURBS surface controls', clear=True)
+        ax = fig.add_subplot(projection='3d')
+        rows = list(control_points)
+        if mem('periodic_u'):
+            rows.append(rows[0])
+        for points_on_line in [*rows, *zip(*rows)]:
+            ax.plot(*([point[axis] for point in points_on_line] for axis in 'xyz'),
+                    'o--')
+        ax.set_zlabel('Z')
+        filename = 'surface_controls.png'
+
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_title(fig.get_label())
+    ax.grid(True)
+
+    figure_dir = Path(__file__).resolve().parent / 'mem' / 'figure'
+    figure_dir.mkdir(parents=True, exist_ok=True)
+    image_path = figure_dir / filename
+    fig.savefig(image_path, dpi=150, bbox_inches='tight')
+    print(f'Saved {image_path}')
+    if Agg.lower() != 'agg':
+        plt.show()
+    return fig

@@ -7,7 +7,6 @@
       "request": "launch",
       "program": "${workspaceFolder}/build/NURBS",
       "cwd": "${workspaceFolder}",
-      "stopAtEntry": true,
       "miDebuggerPath": "/usr/local/cuda/bin/cuda-gdb",
       "preLaunchTask": "Build NURBS",
       "internalConsoleOptions": "openOnSessionStart"

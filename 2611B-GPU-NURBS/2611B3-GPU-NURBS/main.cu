@@ -53,8 +53,8 @@ SurfaceControlNet MakeSurfaceControls(bool periodic) {
 
 int main() {
     try {
-        const auto line_strip = InterpolateCurve(kLineStripValues);
-        const auto line_loop = InterpolateCurve(MakeLoopValues(), true);
+        //const auto line_strip = InterpolateCurve(kLineStripValues);
+        //const auto line_loop = InterpolateCurve(MakeLoopValues(), true);
         const auto surface = SampleSurface(MakeSurfaceControls(false), false);
         const auto closed_surface = SampleSurface(MakeSurfaceControls(true), true);
         return EXIT_SUCCESS;

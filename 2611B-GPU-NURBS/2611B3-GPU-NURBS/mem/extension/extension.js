@@ -481,8 +481,13 @@ async function parseCppCpp(session) {
         throw error;
     }
 
-    const branches = /^[ \t]*(?:if|elif)(?:[ \t]+Name|[ \t]*\([ \t]*Name)[ \t]*==[ \t]*(['"])([^\r\n]*?)\1[ \t]*\)?[ \t]*:/gm;
-    if (![...source.matchAll(branches)].some((branch) => branch[2] === text)) return false;
+    const parseDefinition = /^def[ \t]+parse[ \t]*\([ \t]*[A-Za-z_]\w*[ \t]*(?:=[ \t]*(['"])\1[ \t]*)?,?[ \t]*\)[ \t]*:[ \t]*(?:#[^\r\n]*)?\r?$/m.exec(source);
+    if (!parseDefinition) return false;
+
+    const parseBody = source.slice(parseDefinition.index + parseDefinition[0].length)
+        .split(/^[^\s#]/m, 1)[0];
+    const branches = /^[ \t]+(?:if|elif)(?:[ \t]+|[ \t]*\([ \t]*)[A-Za-z_]\w*[ \t]*==[ \t]*(['"])([^\r\n]*?)\1[ \t]*\)?[ \t]*:/gm;
+    if (![...parseBody.matchAll(branches)].some((branch) => branch[2] === text)) return false;
 
     const normalizedPath = pyfile.replace(/\\/g, '/');
     const parseExpr = `-exec python __file__ = ${JSON.stringify(normalizedPath)}; parse = None; exec(compile(open(__file__, 'rb').read(), __file__, 'exec'), globals()); parse(${JSON.stringify(text)})`;
