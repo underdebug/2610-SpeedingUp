@@ -1111,7 +1111,7 @@ def lookup_symbol(Name):
     return None
 
 def mem(Name, Type=None, Size=None, Step=1):
-    lookup_symbol(Name)
+    # lookup_symbol(Name)
 
     if LOG:
         data = mem_(Name, Type, Size, Step)

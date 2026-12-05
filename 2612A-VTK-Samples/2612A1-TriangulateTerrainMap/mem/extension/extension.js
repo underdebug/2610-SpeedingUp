@@ -467,33 +467,51 @@ async function aware(session) {
     return true;
 }
 
-async function parseCppCpp(session) {
-    const editor = vscode.window.activeTextEditor;
-    const text = editor.selection.isEmpty ? tokenText() : editor.document.getText(editor.selection);
-    const pyfile = editor.document.uri.fsPath + '_.py';
+async function parseCppCpp(session, editor) {
+    const sourcePath = editor.document.uri.fsPath;
+    const parserName = path.basename(sourcePath) + '_.py';
+    const projectPaths = [
+        session.workspaceFolder?.uri.fsPath,
+        session.configuration.cwd,
+        vscode.workspace.getWorkspaceFolder(editor.document.uri)?.uri.fsPath,
+        ...(vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath)
+    ];
+    const candidates = [
+        sourcePath + '_.py',
+        ...projectPaths.filter((folder) => typeof folder === 'string' && path.isAbsolute(folder))
+            .map((folder) => path.join(folder, 'mem', parserName))
+    ];
+    const pyfile = candidates.find((candidate) => fs.existsSync(candidate));
+    if (!pyfile) return false;
+
+    const text = (editor.selection.isEmpty ? tokenText() : editor.document.getText(editor.selection)).trim();
     if (!text) return false;
 
-    let source;
-    try {
-        source = fs.readFileSync(pyfile, 'utf8');
-    } catch (error) {
-        if (error.code === 'ENOENT') return false;
-        throw error;
+    const functionName = text.replace(/[^A-Za-z0-9,]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!functionName) return false;
+    const source = fs.readFileSync(pyfile, 'utf8');
+    let call = `[${JSON.stringify(functionName)}]()`;
+    const definition = new RegExp(`^def[ \\t]+${functionName}[ \\t]*\\(`, 'm');
+    if (!definition.test(source)) {
+        const parseDefinition = /^def[ \t]+parse[ \t]*\([ \t]*[A-Za-z_]\w*[ \t]*(?:=[ \t]*(['"])\1[ \t]*)?,?[ \t]*\)[ \t]*:[ \t]*(?:#[^\r\n]*)?\r?$/m.exec(source);
+        if (!parseDefinition) return false;
+        const parseBody = source.slice(parseDefinition.index + parseDefinition[0].length)
+            .split(/^[^\s#]/m, 1)[0];
+        const branches = /^[ \t]+(?:if|elif)(?:[ \t]+|[ \t]*\([ \t]*)[A-Za-z_]\w*[ \t]*==[ \t]*(['"])([^\r\n]*?)\1[ \t]*\)?[ \t]*:/gm;
+        const match = [...parseBody.matchAll(branches)].find((branch) =>
+            branch[2] === text || branch[2] === functionName);
+        if (!match) return false;
+        call = `["parse"](${JSON.stringify(match[2])})`;
     }
 
-    const parseDefinition = /^def[ \t]+parse[ \t]*\([ \t]*[A-Za-z_]\w*[ \t]*(?:=[ \t]*(['"])\1[ \t]*)?,?[ \t]*\)[ \t]*:[ \t]*(?:#[^\r\n]*)?\r?$/m.exec(source);
-    if (!parseDefinition) return false;
-
-    const parseBody = source.slice(parseDefinition.index + parseDefinition[0].length)
-        .split(/^[^\s#]/m, 1)[0];
-    const branches = /^[ \t]+(?:if|elif)(?:[ \t]+|[ \t]*\([ \t]*)[A-Za-z_]\w*[ \t]*==[ \t]*(['"])([^\r\n]*?)\1[ \t]*\)?[ \t]*:/gm;
-    if (![...parseBody.matchAll(branches)].some((branch) => branch[2] === text)) return false;
-
-    const normalizedPath = pyfile.replace(/\\/g, '/');
-    const parseExpr = `-exec python __file__ = ${JSON.stringify(normalizedPath)}; parse = None; exec(compile(open(__file__, 'rb').read(), __file__, 'exec'), globals()); parse(${JSON.stringify(text)})`;
+    const script = [
+        'from runpy import run_path',
+        `run_path(${JSON.stringify(pyfile)}, init_globals=globals())${call}`
+    ].join('\n');
+    const expression = `-exec python exec(${JSON.stringify(script)})`;
     const frameId = await getFrameId(session);
-    const response = await session.customRequest('evaluate', { expression: parseExpr, context: 'repl', frameId });
-    if (LOG && response?.result) log(response.result);
+    const response = await session.customRequest('evaluate', { expression, context: 'repl', frameId });
+    if (response?.result) vscode.debug.activeDebugConsole.appendLine(response.result);
     return true;
 }
 
@@ -691,7 +709,7 @@ async function debugPython(editor) {
     }
 }
 
-async function cmdMem() {
+async function cmdMem(key) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
         log('vscode.window.activeTextEditor; !editor return');
@@ -738,74 +756,8 @@ async function cmdMem() {
                 if (!/[\r\n]/.test(commandText) && await runExec(commandText)) return;
             }
 
+            if (key === 1 && await parseCppCpp(session, editor)) return;
             await memCppCpp(session);
-
-        } else { // C++ program, Python file
-            LOG && log('memCppPython(session) C++ program, Python file')
-            await initialMem(session);
-            await printStack(session);
-            await memCppPython(session);
-        }
-
-    } else { // Python program
-        if (isPythonFile) { // Python program, Python file
-            LOG && log('memPythonPython(session) Python program, Python file')
-            await printStack(session)
-            await memPythonPython(session);
-        }
-    }
-}
-
-async function cmdMemEx() {
-    const editor = vscode.window.activeTextEditor;
-    if (!editor) {
-        log('vscode.window.activeTextEditor; !editor return');
-        return;
-    }
-
-    if (!await editor.document.save()) return;
-
-    let isPythonFile = true;
-    {
-        const langId = editor.document.languageId;
-        const ext = path.extname(editor.document.uri.fsPath).toLowerCase();
-        isPythonFile = langId === 'python' || ext === '.py';
-    }
-    LOG && log('isPythonFile', isPythonFile);
-
-    const session = vscode.debug.activeDebugSession;
-    if (!session) {
-        if (isPythonFile) {
-            log('!session runPython(editor)');
-            await runPython(editor);
-        }
-        LOG && log('!session return');
-        return;
-    }
-
-    let isPythonProgram = false;
-    {
-        const session_type = (session.type || '').toLowerCase();
-        if (['debugpy', 'python', 'pythonexperimental'].includes(session_type)) {
-            isPythonProgram = true;
-        }
-    }
-    LOG && log('isPythonProgram', isPythonProgram);
-
-    if (!isPythonProgram) { // C++ program
-        if (!isPythonFile) { // C++ program, C++ file
-            LOG && log('memCppCpp(session) C++ program, C++ file')
-            await initialMem(session);
-            await printStack(session);
-
-            if (editor.selection.isEmpty) {
-                const commandText = editor.document.lineAt(editor.selection.active.line).text;
-                if (!/[\r\n]/.test(commandText) && await runExec(commandText)) return;
-            }
-
-            if(!await parseCppCpp(session)){
-                await memCppCpp(session);
-            }
 
         } else { // C++ program, Python file
             LOG && log('memCppPython(session) C++ program, Python file')
@@ -1214,7 +1166,7 @@ async function activate(context) {
         try {
             const editor = vscode.window.activeTextEditor;
             if (editor && !editor.document.isClosed && !await editor.document.save()) return;
-            await cmdMem();
+            await cmdMem(0);
         } catch (error) {
             console.error('mem: Error running cmdMem', error);
             log('Error running cmdMem', error.message || error);
@@ -1226,10 +1178,10 @@ async function activate(context) {
         try {
             const editor = vscode.window.activeTextEditor;
             if (editor && !editor.document.isClosed && !await editor.document.save()) return;
-            await cmdMemEx();
+            await cmdMem(1);
         } catch (error) {
-            console.error('mem: Error running cmdMemEx', error);
-            log('Error running cmdMemEx', error.message || error);
+            console.error('mem: Error running cmdMem', error);
+            log('Error running cmdMem', error.message || error);
             vscode.window.showErrorMessage(`mem: ${error.message || error}`);
         }
     });
