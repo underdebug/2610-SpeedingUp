@@ -1,5 +1,8 @@
+# /home/roots/develop/3rdParty/VTK-9.7.2/Filters/Core
+
 def topo():
     import os
+    import subprocess
     from contextlib import ExitStack
     from pathlib import Path
 
@@ -49,7 +52,7 @@ def topo():
     from matplotlib import pyplot as plt
     from matplotlib.collections import PolyCollection
 
-    plt.switch_backend("QtAgg")
+    plt.switch_backend("Agg")
 
     figure, axes = plt.subplots(figsize=(14, 12), layout="constrained")
     polygons = [points[point_ids, :2] for _, point_ids, _ in visible]
@@ -81,8 +84,15 @@ def topo():
         mem_dir = Path(__file__).resolve().parent
     else:
         mem_dir = Path(os.environ.get("PROJECT_PATH", Path.cwd())).resolve() / "mem"
-    output = mem_dir / "figure" / "vtkDelaunay2D.svg"
+    pointSize = len(point_ids)
+    output = mem_dir / "figure" / f"vtkDelaunay2D({pointSize}).svg"
     output.parent.mkdir(exist_ok=True)
-    figure.savefig(output)
+    try:
+        figure.savefig(output)
+    finally:
+        plt.close(figure)
     print(f"Saved {len(visible)} of {count} topo triangles to {output}")
-    plt.show(block=True)
+    try:
+        subprocess.Popen(["xdg-open", str(output)], stdin=subprocess.DEVNULL)
+    except OSError as exc:
+        print(f"Could not open the figure with xdg-open: {exc}")
