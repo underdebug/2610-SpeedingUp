@@ -475,11 +475,12 @@ async function parseCppCpp(session, editor) {
         session.configuration.cwd,
         vscode.workspace.getWorkspaceFolder(editor.document.uri)?.uri.fsPath,
         ...(vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath)
-    ];
+    ].filter((folder) => typeof folder === 'string' && path.isAbsolute(folder));
     const candidates = [
         sourcePath + '_.py',
-        ...projectPaths.filter((folder) => typeof folder === 'string' && path.isAbsolute(folder))
-            .map((folder) => path.join(folder, 'mem', parserName))
+        ...projectPaths.map((folder) => `${folder}${path.sep}${parserName}`),
+        ...projectPaths.map((folder) => path.join(folder, 'mem', 'code', parserName)),
+        ...projectPaths.map((folder) => path.join(folder, 'mem', parserName))
     ];
     const pyfile = candidates.find((candidate) => fs.existsSync(candidate));
     if (!pyfile) return false;

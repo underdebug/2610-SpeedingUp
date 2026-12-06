@@ -4,7 +4,8 @@
         "includeDirs": [
             "/usr/include/jsoncpp",
             "/usr/include/eigen3",
-            "lib/glad/include"
+            "lib/glad/include",
+            "../../../3rdParty/VTK-9.7.2/install-debug"
         ],
         "libraryDirs": [],
         "libraries": [],
