@@ -5,11 +5,17 @@
             "/usr/include/jsoncpp",
             "/usr/include/eigen3",
             "lib/glad/include",
-            "../../../3rdParty/VTK-9.7.2/install-debug"
+            "../../../3rdParty/VTK-9.7.2/install-debug/include/vtk-9.7"
         ],
-        "libraryDirs": [],
-        "libraries": [],
-        "linkArgs": []
+        "libraryDirs": ["../../../3rdParty/VTK-9.7.2/install-debug/lib"],
+        "libraries": [
+            "vtkFiltersCore-9.7",
+            "vtkCommonExecutionModel-9.7",
+            "vtkCommonDataModel-9.7",
+            "vtkCommonCore-9.7",
+            "vtksys-9.7"
+        ],
+        "linkArgs": ["-Wl,-rpath,$ORIGIN/../../../../../3rdParty/VTK-9.7.2/install-debug/lib"]
     },
     "cuda-gdb": {
         "architecture": "89",
