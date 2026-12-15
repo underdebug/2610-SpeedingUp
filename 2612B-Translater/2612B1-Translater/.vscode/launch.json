@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Qt Audio Translator",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/audio-translator",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "preLaunchTask": "Build Qt translator",
+            "internalConsoleOptions": "openOnSessionStart"
+        }
+    ]
+}
