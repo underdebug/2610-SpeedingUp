@@ -1,0 +1,31 @@
+
+{
+    "cppdbg": {
+        "includeDirs": [
+            "/usr/include/jsoncpp",
+            "/usr/include/eigen3",
+            "lib/glad/include",
+            "../../../3rdParty/VTK-9.7.2/install-debug/include/vtk-9.7"
+        ],
+        "libraryDirs": ["../../../3rdParty/VTK-9.7.2/install-debug/lib"],
+        "libraries": [
+            "vtkFiltersCore-9.7",
+            "vtkCommonExecutionModel-9.7",
+            "vtkCommonDataModel-9.7",
+            "vtkCommonCore-9.7",
+            "vtksys-9.7"
+        ],
+        "linkArgs": ["-Wl,-rpath,$ORIGIN/../../../../../3rdParty/VTK-9.7.2/install-debug/lib"]
+    },
+    "cuda-gdb": {
+        "architecture": "89",
+        "includeDirs": [
+            "/usr/include/jsoncpp",
+            "/usr/include/eigen3",
+            "lib/glad/include"
+        ],
+        "libraryDirs": ["/usr/local/cuda/lib64"],
+        "libraries": ["cublas", "cusparse"],
+        "linkArgs": []
+    }
+}

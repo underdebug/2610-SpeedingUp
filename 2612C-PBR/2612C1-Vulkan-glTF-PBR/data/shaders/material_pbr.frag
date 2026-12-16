@@ -9,7 +9,9 @@
 // Supports both metallic roughness and specular glossiness inputs
 
 #version 450
+#ifndef PBR_CPU_PREVIEW
 #extension GL_GOOGLE_include_directive : require
+#endif
 
 layout (location = 0) in vec3 inWorldPos;
 layout (location = 1) in vec3 inNormal;
@@ -54,17 +56,21 @@ layout (set = 1, binding = 4) uniform sampler2D emissiveMap;
 
 #include "includes/shadermaterial.glsl"
 
+#ifndef PBR_CPU_PREVIEW
 layout(std430, set = 3, binding = 0) readonly buffer SSBO
 {
    ShaderMaterial materials[ ];
 };
+#endif
 
 layout (push_constant) uniform PushConstants {
 	int meshIndex;
 	int materialIndex;
 } pushConstants;
 
+#ifndef PBR_CPU_PREVIEW
 layout (location = 0) out vec4 outColor;
+#endif
 
 // Encapsulate the various inputs used by the various functions in the shading equation
 // We store values in this struct to simplify the integration of alternative implementations
