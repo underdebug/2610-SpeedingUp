@@ -468,7 +468,7 @@ async function aware(session) {
 }
 
 async function parseCppCpp(session, editor) {
-    const sourcePath = editor.document.uri.fsPath;
+    const sourcePath = editor.document.uri.fsPath.replace(/_\.(?:cc|cu)$/i, '');
     const parserName = path.basename(sourcePath) + '_.py';
     const projectPaths = [
         session.workspaceFolder?.uri.fsPath,
@@ -1175,7 +1175,7 @@ async function activate(context) {
         }
     });
 
-    const memExCmd = vscode.commands.registerCommand('memEx', async () => { // Ctrl+F8
+    const memExCmd = vscode.commands.registerCommand('memEx', async () => { // F7
         try {
             const editor = vscode.window.activeTextEditor;
             if (editor && !editor.document.isClosed && !await editor.document.save()) return;

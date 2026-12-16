@@ -34,17 +34,11 @@ function replace_cpp(text){
     return text;
 }
 
-function replace_shader(text){
-    if (!/^[ \t]*#version\b/m.test(text)){
-        return text;
-    } 
+function replace_shader(text) {
+    if (!/^[ \t]*#version\b/m.test(text)) return text;
 
-    // #version ... => //version"
-    text = text.replace(/^[ \t]*#version\b[^\r\n]*/, '//version');
-
-    // main() => shader().
-    text = text.replace(/\bmain\s*\(\s*\)/g, 'S\shader()');
-    return text;
+    text = text.replace(/^[ \t]*#version\b[^\r\n]*/m, '//version');
+    return text.replace(/\bmain\s*\(\s*\)/g, 'shader()');
 }
 
 function replace_kernel(text){
@@ -212,12 +206,12 @@ function compileSource(source, buildDir, generatedDir, compileArgs, originalSour
     const object = path.join(buildDir, `${path.relative(generatedDir, source)}.o`);
     fs.mkdirSync(path.dirname(object), { recursive: true });
 
-    if (fs.existsSync(object) && !hasChangedDependency(originalSource, changedFiles)) {
+    // Recompile shader wrappers when the conversion rules change.
+    if (!isShaderTest(originalSource) && fs.existsSync(object) && !hasChangedDependency(originalSource, changedFiles)) {
         return { object, compiled: false };
     }
 
     execFileSync(process.env.CXX || 'g++', [
-        '-std=c++17',
         '-g',
         '-x', 'c++', // compile .cu file like .cpp NODELETE
         '-I', __dirname,
@@ -241,6 +235,10 @@ function linkObjects(objects, output, linkArgs) {
     ], { encoding: 'utf8' });
 }
 
+function isShaderTest(entry) {
+    return /\.(frag|vert|comp|glsl)_\.cc$/i.test(entry);
+}
+
 function prepareCpu(entry, buildDir) {
     entry = path.resolve(entry);
     const programName = path.basename(entry).replace(/_?\./g, '_');
@@ -250,7 +248,12 @@ function prepareCpu(entry, buildDir) {
     const generatedDir = path.join(buildDir, 'cppdbg'); // generated source files
     const programDir = path.join(buildDir, 'cppdbg'); // executable
 
-    const options = getBuildOptions(path.dirname(buildDir));
+    const projectDir = path.dirname(buildDir);
+    const shaderTest = isShaderTest(entry);
+    const options = shaderTest
+        ? { compileArgs: ['-std=c++20', '-fsingle-precision-constant', '-I', path.join(projectDir, 'external/glm')], linkArgs: [] }
+        : getBuildOptions(projectDir);
+    if (!shaderTest) options.compileArgs.push('-std=c++17');
     fs.mkdirSync(objectDir, { recursive: true });
 
     const output = path.join(programDir, programName);

@@ -44,17 +44,11 @@ function replace_cpp(text){
     return text;
 }
 
-function replace_shader(text){
-    if (!/^[ \t]*#version\b/m.test(text)){
-        return text;
-    } 
+function replace_shader(text) {
+    if (!/^[ \t]*#version\b/m.test(text)) return text;
 
-    // #version ... => #include "shader.h"
-    text = text.replace(/^[ \t]*#version\b[^\r\n]*/, '#include "shader.h"');
-
-    // main() => Shader().
-    text = text.replace(/\bmain\s*\(\s*\)/g, 'shader()');
-    return text;
+    text = text.replace(/^[ \t]*#version\b[^\r\n]*/m, '//version');
+    return text.replace(/\bmain\s*\(\s*\)/g, 'shader()');
 }
 
 function replace(text) {

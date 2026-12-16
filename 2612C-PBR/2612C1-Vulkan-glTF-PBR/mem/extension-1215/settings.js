@@ -95,7 +95,14 @@ async function setSettingJson() {
 
     const directory = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, '.vscode');
     const uri = vscode.Uri.joinPath(directory, 'settings.json');
-    const document = await vscode.workspace.openTextDocument(uri);
+    let exists = true;
+    try {
+        await vscode.workspace.fs.stat(uri);
+    } catch (error) {
+        if (error.code !== 'FileNotFound') throw error;
+        exists = false;
+    }
+    const document = exists ? await vscode.workspace.openTextDocument(uri) : undefined;
     const original = document ? document.getText() : '{}\n';
     const errors = [];
     const current = jsonc.parse(original.trim() ? original : '{}', errors, { allowTrailingComma: true });

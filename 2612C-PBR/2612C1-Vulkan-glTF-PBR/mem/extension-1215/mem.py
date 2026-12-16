@@ -1110,23 +1110,38 @@ def lookup_symbol(Name):
         PRINT(f'{type(error).__name__}: {error}')
     return None
 
-def mem(Name, Type=None, Size=None, Step=1):
-    # lookup_symbol(Name)
+def _read_with_callers(Name, Type, Size, Step):
+    try:
+        return mem_(Name, Type, Size, Step)
+    except gdb.error as error:
+        # Only retry missing simple names, never re-evaluate expressions.
+        if not Name.isidentifier() or f'No symbol "{Name}" in current context' not in str(error):
+            raise
+        original = gdb.selected_frame()
+        frame = original.older()
+        while frame is not None:
+            try:
+                frame.read_var(Name)
+            except ValueError:
+                frame = frame.older()
+                continue
+            try:
+                frame.select()
+                return mem_(Name, Type, Size, Step)
+            finally:
+                original.select()
+        raise
 
-    if LOG:
-        data = mem_(Name, Type, Size, Step)
-        data = shrink(data)
-        # np.save(f'{PATH}/data/{Name}.npy', data) 
-    else:
-        try:
-            data = mem_(Name, Type, Size, Step)
-            data = shrink(data)
-            # np.save(f'{PATH}/data/{Name}.npy', data) 
-        except Exception as error:
-            PRINT(f"mem: cannot read {Name!r}: {error}", file=sys.stderr)
-            data = None
-            
-    return data
+
+def mem(Name, Type=None, Size=None, Step=1):
+    try:
+        return shrink(_read_with_callers(Name, Type, Size, Step))
+    except Exception as error:
+        if LOG:
+            raise
+        PRINT(f"mem: cannot read {Name!r}: {error}", file=sys.stderr)
+        return None
+
 
 class L(np.ndarray):
     def __new__(cls, data):
