@@ -1,7 +1,7 @@
 #!/bin/bash
 
-REPO="https://github.com/underdebug/2610-TestCode.git"
-NAME="2610-TestCode"
+REPO="https://github.com/underdebug/2610-SpeedingUp.git"
+NAME="2610-SpeedingUp"
 
 if [[ -n "$1" ]]; then
     NAME="${NAME}${1}"
